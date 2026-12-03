@@ -1,54 +1,90 @@
-## 1. 安装说明
-### 1.1 安装FutuOpenD
+##  安装说明
 
-* 在<a href="https://www.futunn.com/download/OpenAPI" target="_blank">官方页面</a>下载该软件，推荐5.11.2308版本。
-* 按照<a href="https://openapi.futunn.com/futu-api-doc/opend/opend-cmd.html" target="_blank">官方文档</a>进行配置。在编辑配置文件`FutuOpenD.xml`时，建议使用本仓库中的` /doc/FutuOpenD.xml`进行覆盖，并将`<login_account>`和`<login_pwd_md5>`字段对应的值替换成自己的用户名和md5加密后的密码。
-* 以**命令行的形式**启动FutuOpenD。
+### 最新的提交中已经添加了docker启动环境. 请优先使用docker容器方式启动项目.
 
-### 1.2 安装MongoDB
+### 1. 以Docker容器启动工程
 
-* 在<a href="https://www.mongodb.com/try/download/enterprise" target="_blank">官方页面</a>下载该软件，推荐5.0.7以上版本。
+&nbsp;1.1 将本项目下载到本地
 
-* 启动MongoDB，**请不要修改任何默认配置参数**。
+* 直接在本项目github页面上下载zip压缩文件并解压, 或使用`git clone`命令克隆本仓库.
 
-* 创建一个名为`test`的数据库，并在该数据库中创建名为`sessions`、`stars`、`users`的三张表（collection）。
+&nbsp;1.2 下载FutuOpenD
 
-### 1.3 配置部署环境
+* 在<a href="https://www.futunn.com/download/fetch-lasted-link?name=opend-ubuntu" target="_blank">官方页面</a>下载FutuOpenD. 
 
-* 在<a href="https://nodejs.org/zh-cn/download/" target="_blank">官方页面</a>下载Node.js，推荐v16.16.0以上版本，并安装。
+* 检查下载的文件是否为`Futu_OpenD_10.12.7208_Ubuntu18.04.tar.gz`   如果不是, 会对后续Dockerfile脚本运行产生影响, 请自行修改后续Dockerfile文件.
 
-* 使用VSCode打开本仓库所示源码，并在Terminal中运行`npm install`。等待所有依赖包完成安装。
+* 解压该文件, 并把解压后的文件夹`Futu_OpenD_10.12.7208_Ubuntu18.04`放入工程目录`/docker-env/`中.
 
-* 按F5启动服务器程序，按照**DEBUG CONSOLE**中的提示进行后续操作。
+&nbsp;1.3 安装docker
 
-### 1.4 模式选择
+* 在<a href="https://www.docker.com/get-started/" target="_blank">官方页面</a>下载Docker, 并安装启动.
 
-* 服务器程序包含**测试模式**和**工程模式**，默认使用工程模式。
+* 具体安装过程视不同的操作系统而定, 请自行搜索.
 
-* 可以在本仓库中`/koa2-server/main.js`文件的末尾，根据注释修改服务器程序的启动模式。
+&nbsp;1.4 构建本项目所需环境的docker镜像
 
-* 工程模式包括打包后的前端资源，可按**DEBUG CONSOLE**中的提示直接在浏览器中打开。
+* 使用终端进入本项目的根文件夹(本文档所在的层级).
 
-  <img src='./doc/images/img-server.png' width=60%/>
+* 执行下述shell命令
+
+```bash
+docker build -t quant-futu:latest -f docker-env/Dockerfile .
+```
+
+* `quant-futu:latest`参数为你想给镜像起的名字, 可以自定.
+
+&nbsp;1.5 启动本项目所需环境的docker容器
+
+* 在终端里执行下述shell命令
+
+```bash
+docker run -it \
+  --name ubuntu-futu-test2 \
+  --platform linux/amd64 \
+  -p 3000:3000 \
+  -p 7777:7777 \
+  -v futu-mongo-data:/data/db \
+  quant-futu:latest
+```
+* `ubuntu-futu-test2` 为容器名, 可自定义. `quant-futu:latest` 需要与前面创建的镜像名一致.
+
+&nbsp;1.6 启动工程
+
+* 确认容器id并以bash接口进入容器.
+
+* 执行`futu.sh`命令, 根据提示输入Futu账号、密码、短信验证码等. 确认FutuOpenD登陆成功后, 请不要退出交互窗口或关闭终端窗口.
+
+* 新开一个终端窗口并进入容器, 进入`/root/quant`文件夹, 执行`npm install`命令. 等待本工程所需node包安装完毕.
+
+* 执行 `node ./koa2-server/main.js` 看到如下返回即为成功启动项目:
+
+* <img src='./doc/images/img-server.png' width=35%/>
+
+* 在外部操作系统的浏览器中输入 `http://localhost:3000/` 即可看到本项目实际效果.
+
+
+&nbsp;1.7模式选择
+
+* 服务器程序包含**测试模式**和**工程模式**, 默认使用工程模式.
+
+* 可以在本仓库中`/koa2-server/main.js`文件的末尾,根据注释修改服务器程序的启动模式.
 
 * 测试模式是为了搭配前端开发环境，需启动<a href="https://github.com/RivendareChen/quant-frontend" target="_blank">前端工程</a>。
-  <img src='./doc/images/img-test.png' width=60%/>
 
-## 2. 错误排查
 
-### 2.1 服务器启动失败后必须做的事
 
-* 如果程序没有自动关闭，请手动关闭程序。因为本程序中的Socket类将会在与FutuOpenD连接失败后，每5s进行一次重连。
+### 2. 在本地操作系统上进行部署
 
-* 在关闭FutuOpenD时，尽量用shell命令杀死进程。不然可能会出现FutuOpenD已经关闭但是相应端口依然占用的情况。
+&nbsp;2.1 安装说明
 
-### 2.2 可能出现的错误
+* 不再赘述相关依赖的安装方式, 仅提供各依赖的版本(以macos15.7为例):
 
-* FutuOpenD、MongoDB等依赖软件没有启动或连接端口不匹配。
+* mongodb:4.4.32
+* nodejs:16.20.2
+* FutuOpenD:Futu_OpenD_10.12.7208_Mac
 
-* FutuOpenD的API推送协议格式选择了json而非protobuf（因此再次建议用覆盖的方式修改`FutuOpenD.xml`）。
 
-* 富途平台注册的账户权限不够、端口占用等情况。
 
 
 ## 3. 运行效果
