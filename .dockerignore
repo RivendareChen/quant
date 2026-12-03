@@ -1,0 +1,10 @@
+# 排除依赖目录
+node_modules
+**/node_modules
+
+# macOS
+.DS_Store
+
+# Git
+.git
+.gitignore
